@@ -11,12 +11,18 @@ from .models import User
 from .security import verify_access_token
 from .service import get_user_by_id
 
-oauth2_scheme = OAuth2PasswordBearer("/users/login")
+oauth2_scheme = OAuth2PasswordBearer(
+    "/users/login",
+    auto_error=False,
+)
 
-OauthDep = Annotated[str, Depends(oauth2_scheme)]
+OauthDep = Annotated[str | None, Depends(oauth2_scheme)]
 
 
 async def get_current_user(token: OauthDep, db: SessionDep) -> User | None:
+    if token is None:
+        return None
+        
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials.",
