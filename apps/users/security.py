@@ -43,19 +43,45 @@ def create_tokens(subject: str) -> dict:
     return {"access_token": access_token, "refresh_token": refresh_token}
 
 
+def verify_access_token(access_token: str) -> str:
+    try:
+        payload = jwt.decode(
+            access_token, settings.SECRET_KEY, algorithms=[settings.JWT_ALGO]
+        )
+
+        if payload.get("type") != "access":
+            raise jwt.InvalidTokenError("Invalid token type.")
+
+        user_id = payload.get("sub")
+
+        if not user_id:
+            raise jwt.InvalidTokenError("Missing subject.")
+
+        return user_id
+    except jwt.ExpiredSignatureError:
+        raise ValueError("Access token has expired. Please log in again.")
+    except jwt.InvalidTokenError:
+        raise ValueError("Invalid access token.")
+
+
 def refresh_access_token(refresh_token: str) -> str:
     try:
         payload = jwt.decode(
             refresh_token, settings.SECRET_KEY, algorithms=[settings.JWT_ALGO]
         )
 
-        if payload["type"] != "refresh":
-            raise jwt.InvalidTokenError("Invalid token type")
+        if payload.get("type") != "refresh":
+            raise jwt.InvalidTokenError("Invalid token type.")
+
+        user_id = payload.get("sub")
+
+        if not user_id:
+            raise jwt.InvalidTokenError("Missing subject.")
 
         now = datetime.now(timezone.utc)
 
         access_payload = {
-            "sub": payload["sub"],
+            "sub": user_id,
             "type": "access",
             "iat": now,
             "exp": now + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
