@@ -138,7 +138,7 @@ uv run fastapi dev
 Or run using Uvicorn:
 
 ```bash
-uv run uvicorn app.main:app --reload
+uv run uvicorn config.main:app --reload
 ```
 
 Adjust the application import path if your entry point differs.
