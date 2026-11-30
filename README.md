@@ -165,7 +165,3 @@ Use the documentation interface to explore endpoints and send requests.
 The current version focuses on authentication, URL creation, custom and generated aliases, persistence, and redirection.
 
 Future enhancements may include link analytics, click tracking, rate limiting, expiration, and link management.
-
-## License
-
-Choose and add a license before making the repository public.
