@@ -10,7 +10,11 @@ from config.config import settings
 
 from .session import SessionDep
 
-app = FastAPI()
+app = FastAPI(
+    title="URL Shortener",
+    description="A simple and secure URL shortening service that converts long URLs into short, shareable links.",
+    version="0.1.0",
+)
 
 app.add_middleware(
     TrustedHostMiddleware,
