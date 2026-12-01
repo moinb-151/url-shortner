@@ -1,16 +1,37 @@
 from fastapi import FastAPI, HTTPException, status
 from fastapi.responses import RedirectResponse
+from starlette.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from apps.urls.routes import router as url_router
 from apps.urls.service import get_link_by_alias
 from apps.users.routes import router as user_router
+from config.config import settings
 
 from .session import SessionDep
 
 app = FastAPI()
 
+app.add_middleware(
+    TrustedHostMiddleware,
+    allowed_hosts=settings.ALLOWED_HOSTS,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 app.include_router(user_router)
 app.include_router(url_router)
+
+
+@app.get("/health")
+async def get_health():
+    return {"status": "ok"}
 
 
 @app.get("/{alias}")
