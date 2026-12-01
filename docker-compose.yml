@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: url-shortener-postgres
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    volumes:
+      - url_shortener_postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: url-shortener-api
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL}
+
+    ports:
+      - "127.0.0.1:8080:8080"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  url_shortener_postgres_data:
