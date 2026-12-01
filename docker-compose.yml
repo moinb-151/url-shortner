@@ -4,8 +4,10 @@ services:
     container_name: url-shortener-postgres
     restart: unless-stopped
 
-    env_file:
-      - .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
 
     volumes:
       - url_shortener_postgres_data:/var/lib/postgresql
