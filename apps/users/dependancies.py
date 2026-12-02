@@ -12,7 +12,7 @@ from .security import verify_access_token
 from .service import get_user_by_id
 
 oauth2_scheme = OAuth2PasswordBearer(
-    "/users/login",
+    "/api/v1/users/login",
     auto_error=False,
 )
 

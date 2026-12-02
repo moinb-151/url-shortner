@@ -3,9 +3,8 @@ from fastapi.responses import RedirectResponse
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from apps.urls.routes import router as url_router
+from apps.api.v1.router import router as api_v1_router
 from apps.urls.service import get_link_by_alias
-from apps.users.routes import router as user_router
 from config.config import settings
 
 from .session import SessionDep
@@ -29,8 +28,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(user_router)
-app.include_router(url_router)
+app.include_router(api_v1_router)
 
 
 @app.get("/health")

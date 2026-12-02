@@ -1,6 +1,6 @@
 def test_register_user(client):
     response = client.post(
-        "/users/register",
+        "/api/v1/users/register",
         json={
             "name": "Test User",
             "email": "test4@example.com",
@@ -16,7 +16,7 @@ def test_register_user(client):
 
 def test_login_user(client):
     response = client.post(
-        "/users/login",
+        "/api/v1/users/login",
         json={
             "email": "test4@example.com",
             "password": "strongpassword123",
