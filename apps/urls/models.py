@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 import uuid_utils.compat as uuid
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column
 
 from config.session import Base
@@ -28,6 +28,10 @@ class Url(Base):
     alias: Mapped[str] = mapped_column(
         String(10),
         unique=True,
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        default=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

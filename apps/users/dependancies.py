@@ -16,13 +16,15 @@ oauth2_scheme = OAuth2PasswordBearer(
     auto_error=False,
 )
 
+auth_scheme = OAuth2PasswordBearer(
+    "/api/v1/users/login",
+)
+
 OauthDep = Annotated[str | None, Depends(oauth2_scheme)]
+AuthDep = Annotated[str, Depends(auth_scheme)]
 
 
-async def get_current_user(token: OauthDep, db: SessionDep) -> User | None:
-    if token is None:
-        return None
-        
+async def _resolve_user_from_token(token: str, db: SessionDep) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials.",
@@ -37,10 +39,22 @@ async def get_current_user(token: OauthDep, db: SessionDep) -> User | None:
 
     user = await get_user_by_id(db, user_uuid)
 
-    if user and not user.is_active:
+    if not user or not user.is_active:
         raise credentials_exception
 
     return user
 
 
+async def get_current_user(token: OauthDep, db: SessionDep) -> User | None:
+    if token is None:
+        return None
+
+    return await _resolve_user_from_token(token, db)
+
+
+async def is_authenticated(token: AuthDep, db: SessionDep) -> User:
+    return await _resolve_user_from_token(token, db)
+
+
 CurrentUserDep = Annotated[User | None, Depends(get_current_user)]
+AuthUserDep = Annotated[User, Depends(is_authenticated)]

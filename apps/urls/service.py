@@ -1,5 +1,5 @@
 import base62
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..users.models import User
@@ -54,3 +54,19 @@ async def create_short_link(
     except Exception:
         await db.rollback()
         raise
+
+
+async def get_user_urls(
+    db: AsyncSession,
+    user: User,
+    skip: int = 0,
+    limit: int = 10,
+):
+    count_stmt = select(func.count()).select_from(Url).where(Url.user_id == user.id)
+    total = await db.scalar(count_stmt)
+
+    stmt = select(Url).where(Url.user_id == user.id).offset(skip).limit(limit)
+
+    result = await db.execute(stmt)
+
+    return result.scalars().all(), total
