@@ -25,7 +25,7 @@ def client():
 
     app.dependency_overrides[get_db] = get_test_db
 
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url="http://localhost") as test_client:
         yield test_client
 
     if original_override is None:
