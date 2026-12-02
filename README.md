@@ -31,21 +31,21 @@ A lightweight URL shortening service built with **FastAPI** and **PostgreSQL**. 
 
 | Method | Endpoint          | Description                    |
 | ------ | ----------------- | ------------------------------ |
-| `POST` | `/users/register` | Register a new user            |
-| `POST` | `/users/login`    | Authenticate and obtain tokens |
+| `POST` | `/api/v1/users/register` | Register a new user            |
+| `POST` | `/api/v1/users/login`    | Authenticate and obtain tokens |
 
 ### URLs
 
 | Method | Endpoint      | Description                  |
 | ------ | ------------- | ---------------------------- |
-| `POST` | `/urls/short` | Create a shortened URL       |
+| `POST` | `/api/v1/urls/short` | Create a shortened URL       |
 | `GET`  | `/{alias}`    | Redirect to the original URL |
 
 ## Creating a Short Link
 
 ### Request
 
-`POST /urls/short`
+`POST /api/v1/urls/short`
 
 #### Custom alias
 
