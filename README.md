@@ -29,17 +29,17 @@ A lightweight URL shortening service built with **FastAPI** and **PostgreSQL**. 
 
 ### Authentication
 
-| Method | Endpoint          | Description                    |
-| ------ | ----------------- | ------------------------------ |
+| Method | Endpoint                 | Description                    |
+| ------ | ------------------------ | ------------------------------ |
 | `POST` | `/api/v1/users/register` | Register a new user            |
 | `POST` | `/api/v1/users/login`    | Authenticate and obtain tokens |
 
 ### URLs
 
-| Method | Endpoint      | Description                  |
-| ------ | ------------- | ---------------------------- |
+| Method | Endpoint             | Description                  |
+| ------ | -------------------- | ---------------------------- |
 | `POST` | `/api/v1/urls/short` | Create a shortened URL       |
-| `GET`  | `/{alias}`    | Redirect to the original URL |
+| `GET`  | `/{alias}`           | Redirect to the original URL |
 
 ## Creating a Short Link
 
