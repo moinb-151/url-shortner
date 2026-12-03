@@ -92,3 +92,8 @@ async def update_url(db: AsyncSession, url: Url, update_data: dict):
         raise
 
     return url
+
+
+async def delete_url(db: AsyncSession, url: Url):
+    await db.delete(url)
+    await db.commit()

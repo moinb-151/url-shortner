@@ -1,6 +1,7 @@
 import uuid_utils.compat as uuid
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.config import settings
 from config.session import SessionDep
@@ -16,6 +17,7 @@ from .schema import (
 )
 from .service import (
     create_short_link,
+    delete_url,
     get_link_by_alias,
     get_user_url_detail,
     get_user_urls,
@@ -121,3 +123,16 @@ async def update_user_url(
         )
 
     return updated_url
+
+
+@router.delete("/{url_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user_url(db: SessionDep, auth_user: AuthUserDep, url_id: uuid.UUID):
+    url = await get_user_url_detail(db, url_id, auth_user.id)
+
+    if url is None:
+        raise HTTPException(
+            detail="Url not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    await delete_url(db, url)
