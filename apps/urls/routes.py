@@ -13,6 +13,7 @@ from .schema import (
     PaginationMetaData,
     UrlListResponse,
     UrlResponse,
+    UrlStatusUpdate,
     UrlUpdate,
 )
 from .service import (
@@ -27,7 +28,11 @@ from .service import (
 router = APIRouter(prefix="/urls", tags=["Urls"])
 
 
-@router.post("/short", status_code=status.HTTP_201_CREATED, response_model=LinkResponse)
+@router.post(
+    "/short",
+    status_code=status.HTTP_201_CREATED,
+    response_model=LinkResponse,
+)
 async def create_short_url(
     db: SessionDep,
     current_user: CurrentUserDep,
@@ -48,9 +53,16 @@ async def create_short_url(
     return {"short_url": short_url}
 
 
-@router.get("", status_code=status.HTTP_200_OK, response_model=UrlListResponse)
+@router.get(
+    "",
+    status_code=status.HTTP_200_OK,
+    response_model=UrlListResponse,
+)
 async def get_urls(
-    db: SessionDep, auth_user: AuthUserDep, skip: int = 0, limit: int = 10
+    db: SessionDep,
+    auth_user: AuthUserDep,
+    skip: int = 0,
+    limit: int = 10,
 ):
     urls, total = await get_user_urls(db, auth_user, skip=skip, limit=limit)
 
@@ -75,8 +87,16 @@ async def get_urls(
     }
 
 
-@router.get("/{url_id}", status_code=status.HTTP_200_OK, response_model=UrlResponse)
-async def get_url_detail(db: SessionDep, auth_user: AuthUserDep, url_id: uuid.UUID):
+@router.get(
+    "/{url_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=UrlResponse,
+)
+async def get_url_detail(
+    db: SessionDep,
+    auth_user: AuthUserDep,
+    url_id: uuid.UUID,
+):
     url = await get_user_url_detail(db, url_id, auth_user.id)
 
     if url is None:
@@ -88,9 +108,16 @@ async def get_url_detail(db: SessionDep, auth_user: AuthUserDep, url_id: uuid.UU
     return url
 
 
-@router.patch("/{url_id}", status_code=status.HTTP_200_OK, response_model=UrlResponse)
+@router.patch(
+    "/{url_id}",
+    status_code=status.HTTP_200_OK,
+    response_model=UrlResponse,
+)
 async def update_user_url(
-    db: SessionDep, auth_user: AuthUserDep, url_id: uuid.UUID, url_data: UrlUpdate
+    db: SessionDep,
+    auth_user: AuthUserDep,
+    url_id: uuid.UUID,
+    url_data: UrlUpdate,
 ):
     update_data = url_data.model_dump(exclude_unset=True)
 
@@ -126,7 +153,11 @@ async def update_user_url(
 
 
 @router.delete("/{url_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_user_url(db: SessionDep, auth_user: AuthUserDep, url_id: uuid.UUID):
+async def delete_user_url(
+    db: SessionDep,
+    auth_user: AuthUserDep,
+    url_id: uuid.UUID,
+):
     url = await get_user_url_detail(db, url_id, auth_user.id)
 
     if url is None:
@@ -136,3 +167,27 @@ async def delete_user_url(db: SessionDep, auth_user: AuthUserDep, url_id: uuid.U
         )
 
     await delete_url(db, url)
+
+
+@router.patch(
+    "/{url_id}/status",
+    status_code=status.HTTP_200_OK,
+    response_model=UrlResponse,
+)
+async def update_url_status(
+    db: SessionDep,
+    auth_user: AuthUserDep,
+    status_update: UrlStatusUpdate,
+    url_id: uuid.UUID,
+):
+    url = await get_user_url_detail(db, url_id, auth_user.id)
+
+    if url is None:
+        raise HTTPException(
+            detail="Url not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    updated_url = await update_url(db, url, status_update.model_dump())
+
+    return updated_url
