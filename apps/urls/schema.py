@@ -42,3 +42,8 @@ class PaginationMetaData(BaseModel):
 class UrlListResponse(BaseModel):
     items: list[UrlResponse]
     pagination: PaginationMetaData
+
+
+class UrlUpdate(BaseModel):
+    long_url: HttpUrl | None = None
+    alias: str | None = None
