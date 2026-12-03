@@ -1,5 +1,7 @@
 import base62
-from sqlalchemy import func, select
+import uuid_utils.compat as uuid
+from sqlalchemy import Select, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..users.models import User
@@ -70,3 +72,28 @@ async def get_user_urls(
     result = await db.execute(stmt)
 
     return result.scalars().all(), total
+
+
+async def get_user_url_detail(db: AsyncSession, url_id: uuid.UUID, user_id: uuid.UUID):
+    stmt = Select(Url).where(Url.id == url_id, Url.user_id == user_id)
+    result = await db.execute(stmt)
+    return result.scalar_one_or_none()
+
+
+async def update_url(db: AsyncSession, url: Url, update_data: dict):
+    for field, value in update_data.items():
+        setattr(url, field, value)
+
+    try:
+        await db.commit()
+        await db.refresh(url)
+    except IntegrityError:
+        await db.rollback()
+        raise
+
+    return url
+
+
+async def delete_url(db: AsyncSession, url: Url):
+    await db.delete(url)
+    await db.commit()

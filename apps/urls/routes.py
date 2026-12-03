@@ -1,4 +1,7 @@
+import uuid_utils.compat as uuid
 from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.config import settings
 from config.session import SessionDep
@@ -10,8 +13,16 @@ from .schema import (
     PaginationMetaData,
     UrlListResponse,
     UrlResponse,
+    UrlUpdate,
 )
-from .service import create_short_link, get_link_by_alias, get_user_urls
+from .service import (
+    create_short_link,
+    delete_url,
+    get_link_by_alias,
+    get_user_url_detail,
+    get_user_urls,
+    update_url,
+)
 
 router = APIRouter(prefix="/urls", tags=["Urls"])
 
@@ -62,3 +73,66 @@ async def get_urls(
             has_more=skip + limit < total,
         ),
     }
+
+
+@router.get("/{url_id}", status_code=status.HTTP_200_OK, response_model=UrlResponse)
+async def get_url_detail(db: SessionDep, auth_user: AuthUserDep, url_id: uuid.UUID):
+    url = await get_user_url_detail(db, url_id, auth_user.id)
+
+    if url is None:
+        raise HTTPException(
+            detail="Url not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    return url
+
+
+@router.patch("/{url_id}", status_code=status.HTTP_200_OK, response_model=UrlResponse)
+async def update_user_url(
+    db: SessionDep, auth_user: AuthUserDep, url_id: uuid.UUID, url_data: UrlUpdate
+):
+    update_data = url_data.model_dump(exclude_unset=True)
+
+    if len(update_data) == 0:
+        raise HTTPException(
+            detail="No data provided for update.",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        )
+
+    if any(value is None for value in update_data.values()):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Fields cannot be null.",
+        )
+
+    url = await get_user_url_detail(db, url_id, auth_user.id)
+
+    if url is None:
+        raise HTTPException(
+            detail="Url not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    try:
+        updated_url = await update_url(db, url, update_data)
+    except IntegrityError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This alias is already in use.",
+        )
+
+    return updated_url
+
+
+@router.delete("/{url_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user_url(db: SessionDep, auth_user: AuthUserDep, url_id: uuid.UUID):
+    url = await get_user_url_detail(db, url_id, auth_user.id)
+
+    if url is None:
+        raise HTTPException(
+            detail="Url not found.",
+            status_code=status.HTTP_404_NOT_FOUND,
+        )
+
+    await delete_url(db, url)
