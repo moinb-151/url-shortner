@@ -47,3 +47,6 @@ class UrlListResponse(BaseModel):
 class UrlUpdate(BaseModel):
     long_url: HttpUrl | None = None
     alias: str | None = None
+
+class UrlStatusUpdate(BaseModel):
+    is_active: bool 
