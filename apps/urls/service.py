@@ -10,7 +10,12 @@ from .schema import LinkCreate
 
 
 async def get_link_by_alias(db: AsyncSession, alias: str) -> Url | None:
-    result = await db.execute(select(Url).where(Url.alias == alias))
+    result = await db.execute(
+        select(Url).where(
+            Url.alias == alias,
+            Url.is_active == True,
+        )
+    )
     return result.scalar_one_or_none()
 
 
