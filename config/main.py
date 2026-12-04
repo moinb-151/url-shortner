@@ -1,6 +1,6 @@
 from fastapi import FastAPI, HTTPException, status
 from fastapi.responses import RedirectResponse
-from sqlalchemy import Update
+from sqlalchemy import update
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -48,7 +48,7 @@ async def get_long_url(db: SessionDep, alias: str):
             status_code=status.HTTP_404_NOT_FOUND,
         )
 
-    await db.execute(Update(Url).where(Url.id == url.id).values(clicks=Url.clicks + 1))
+    await db.execute(update(Url).where(Url.id == url.id).values(clicks=Url.clicks + 1))
 
     await db.commit()
 
