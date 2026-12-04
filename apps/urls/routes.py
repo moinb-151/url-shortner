@@ -1,5 +1,7 @@
+from typing import Annotated
+
 import uuid_utils.compat as uuid
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from sqlalchemy.exc import IntegrityError
 
 from config.config import settings
@@ -26,13 +28,40 @@ from .service import (
     update_url,
 )
 
-router = APIRouter(prefix="/urls", tags=["Urls"])
+router = APIRouter(prefix="/urls", tags=["URL Management"])
 
 
 @router.post(
     "/short",
     status_code=status.HTTP_201_CREATED,
     response_model=LinkResponse,
+    summary="Create a short URL",
+    description=(
+        "Create a short link using a custom alias or an automatically generated "
+        "one. Authentication is optional: when a valid bearer token is supplied, "
+        "the link is associated with that user; otherwise it is created anonymously. "
+        "Custom aliases must be 3–10 characters."
+    ),
+    openapi_extra={"security": [{}]},
+    response_description="The generated short URL.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "A supplied bearer token is invalid or belongs to an inactive user.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Could not validate credentials."}
+                }
+            },
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": "The requested custom alias is already in use.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Alias already exists."}
+                }
+            },
+        },
+    },
 )
 async def create_short_url(
     db: SessionDep,
@@ -58,12 +87,36 @@ async def create_short_url(
     "",
     status_code=status.HTTP_200_OK,
     response_model=UrlListResponse,
+    summary="List the authenticated user's URLs",
+    description=(
+        "Return a page of URLs owned by the authenticated user, along with "
+        "pagination metadata. Requires a valid bearer access token."
+    ),
+    response_description="The URL page and pagination metadata.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Authentication is missing or the bearer token is invalid.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Could not validate credentials."}
+                }
+            },
+        },
+    },
 )
 async def get_urls(
     db: SessionDep,
     auth_user: AuthUserDep,
-    skip: int = 0,
-    limit: int = 10,
+    skip: int = Query(
+        default=0,
+        description="Number of the user's URLs to skip before returning results.",
+        examples=[0],
+    ),
+    limit: int = Query(
+        default=10,
+        description="Maximum number of URLs to return.",
+        examples=[10],
+    ),
 ):
     urls, total = await get_user_urls(db, auth_user, skip=skip, limit=limit)
 
@@ -93,11 +146,37 @@ async def get_urls(
     "/{url_id}",
     status_code=status.HTTP_200_OK,
     response_model=UrlResponse,
+    summary="Get URL details",
+    description=(
+        "Return details for a URL owned by the authenticated user. Requires a "
+        "valid bearer access token."
+    ),
+    response_description="The requested URL details.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Authentication is missing or the bearer token is invalid.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Could not validate credentials."}
+                }
+            },
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "The URL does not exist or is not owned by the authenticated user.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Url not found."}
+                }
+            },
+        },
+    },
 )
 async def get_url_detail(
     db: SessionDep,
     auth_user: AuthUserDep,
-    url_id: uuid.UUID,
+    url_id: Annotated[
+        uuid.UUID, Path(description="Unique identifier of the URL to retrieve.")
+    ],
 ):
     url = await get_user_url_detail(db, url_id, auth_user.id)
 
@@ -114,11 +193,45 @@ async def get_url_detail(
     "/{url_id}",
     status_code=status.HTTP_200_OK,
     response_model=UrlResponse,
+    summary="Update a URL",
+    description=(
+        "Update the long URL, alias, or both for a URL owned by the authenticated "
+        "user. Include at least one non-null field. Requires a valid bearer access token."
+    ),
+    response_description="The updated URL details.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Authentication is missing or the bearer token is invalid.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Could not validate credentials."}
+                }
+            },
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "The URL does not exist or is not owned by the authenticated user.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Url not found."}
+                }
+            },
+        },
+        status.HTTP_409_CONFLICT: {
+            "description": "The requested alias is already in use.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "This alias is already in use."}
+                }
+            },
+        },
+    },
 )
 async def update_user_url(
     db: SessionDep,
     auth_user: AuthUserDep,
-    url_id: uuid.UUID,
+    url_id: Annotated[
+        uuid.UUID, Path(description="Unique identifier of the URL to update.")
+    ],
     url_data: UrlUpdate,
 ):
     update_data = url_data.model_dump(exclude_unset=True)
@@ -154,11 +267,40 @@ async def update_user_url(
     return updated_url
 
 
-@router.delete("/{url_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/{url_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a URL",
+    description=(
+        "Permanently delete a URL owned by the authenticated user. Requires a "
+        "valid bearer access token."
+    ),
+    response_description="The URL was deleted; no response body is returned.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Authentication is missing or the bearer token is invalid.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Could not validate credentials."}
+                }
+            },
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "The URL does not exist or is not owned by the authenticated user.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Url not found."}
+                }
+            },
+        },
+    },
+)
 async def delete_user_url(
     db: SessionDep,
     auth_user: AuthUserDep,
-    url_id: uuid.UUID,
+    url_id: Annotated[
+        uuid.UUID, Path(description="Unique identifier of the URL to delete.")
+    ],
 ):
     url = await get_user_url_detail(db, url_id, auth_user.id)
 
@@ -175,12 +317,39 @@ async def delete_user_url(
     "/{url_id}/status",
     status_code=status.HTTP_200_OK,
     response_model=UrlResponse,
+    summary="Activate or deactivate a URL",
+    description=(
+        "Set the active state of a URL owned by the authenticated user. An inactive "
+        "URL is not returned by the public short-link redirect. Requires a valid "
+        "bearer access token."
+    ),
+    response_description="The URL with its updated active state.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Authentication is missing or the bearer token is invalid.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Could not validate credentials."}
+                }
+            },
+        },
+        status.HTTP_404_NOT_FOUND: {
+            "description": "The URL does not exist or is not owned by the authenticated user.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Url not found."}
+                }
+            },
+        },
+    },
 )
 async def update_url_status(
     db: SessionDep,
     auth_user: AuthUserDep,
     status_update: UrlStatusUpdate,
-    url_id: uuid.UUID,
+    url_id: Annotated[
+        uuid.UUID, Path(description="Unique identifier of the URL to change.")
+    ],
 ):
     url = await get_user_url_detail(db, url_id, auth_user.id)
 
@@ -199,6 +368,22 @@ async def update_url_status(
     "/analytics/overview",
     status_code=status.HTTP_200_OK,
     response_model=AnalyticsOverview,
+    summary="Get URL analytics overview",
+    description=(
+        "Return aggregate URL and click counts for the authenticated user. "
+        "Requires a valid bearer access token."
+    ),
+    response_description="Counts of the user's URLs and their recorded clicks.",
+    responses={
+        status.HTTP_401_UNAUTHORIZED: {
+            "description": "Authentication is missing or the bearer token is invalid.",
+            "content": {
+                "application/json": {
+                    "example": {"detail": "Could not validate credentials."}
+                }
+            },
+        },
+    },
 )
 async def get_user_analytics_overview(
     db: SessionDep,
