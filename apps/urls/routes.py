@@ -1,7 +1,6 @@
 import uuid_utils.compat as uuid
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.config import settings
 from config.session import SessionDep

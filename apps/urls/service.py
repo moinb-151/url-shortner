@@ -1,6 +1,6 @@
 import base62
 import uuid_utils.compat as uuid
-from sqlalchemy import Select, func, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,7 +13,7 @@ async def get_link_by_alias(db: AsyncSession, alias: str) -> Url | None:
     result = await db.execute(
         select(Url).where(
             Url.alias == alias,
-            Url.is_active == True,
+            Url.is_active.is_(True),
         )
     )
     return result.scalar_one_or_none()
@@ -82,7 +82,7 @@ async def get_user_urls(
 async def get_user_url_detail(
     db: AsyncSession, url_id: uuid.UUID, user_id: uuid.UUID
 ) -> Url | None:
-    stmt = Select(Url).where(Url.id == url_id, Url.user_id == user_id)
+    stmt = select(Url).where(Url.id == url_id, Url.user_id == user_id)
     result = await db.execute(stmt)
     return result.scalar_one_or_none()
 
@@ -105,14 +105,21 @@ async def delete_url(db: AsyncSession, url: Url) -> None:
     await db.delete(url)
     await db.commit()
 
+
 async def get_analytics_overview(db: AsyncSession, user_id: uuid.UUID) -> dict:
-    total_urls_stmt = select(func.count()).select_from(Url).where(Url.user_id == user_id)
-    total_clicks_stmt = select(func.sum(Url.clicks)).where(Url.user_id == user_id)
-    active_urls_stmt = select(func.count()).select_from(Url).where(
-        Url.user_id == user_id, Url.is_active == True
+    total_urls_stmt = (
+        select(func.count()).select_from(Url).where(Url.user_id == user_id)
     )
-    inactive_urls_stmt = select(func.count()).select_from(Url).where(
-        Url.user_id == user_id, Url.is_active == False
+    total_clicks_stmt = select(func.sum(Url.clicks)).where(Url.user_id == user_id)
+    active_urls_stmt = (
+        select(func.count())
+        .select_from(Url)
+        .where(Url.user_id == user_id, Url.is_active == True)
+    )
+    inactive_urls_stmt = (
+        select(func.count())
+        .select_from(Url)
+        .where(Url.user_id == user_id, Url.is_active == False)
     )
 
     total_urls = await db.scalar(total_urls_stmt)
@@ -125,4 +132,4 @@ async def get_analytics_overview(db: AsyncSession, user_id: uuid.UUID) -> dict:
         "total_clicks": total_clicks,
         "active_urls": active_urls,
         "inactive_urls": inactive_urls,
-    }    
+    }
