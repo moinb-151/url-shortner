@@ -21,6 +21,7 @@ class UrlResponse(BaseModel):
     long_url: HttpUrl
     alias: str
     is_active: bool
+    clicks: int
     created_at: datetime
     updated_at: datetime
 
@@ -49,4 +50,10 @@ class UrlUpdate(BaseModel):
     alias: str | None = None
 
 class UrlStatusUpdate(BaseModel):
-    is_active: bool 
+    is_active: bool
+
+class AnalyticsOverview(BaseModel):
+    total_urls: int
+    total_clicks: int
+    active_urls: int
+    inactive_urls: int
