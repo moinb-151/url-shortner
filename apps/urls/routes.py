@@ -8,6 +8,7 @@ from config.session import SessionDep
 
 from ..users.dependancies import AuthUserDep, CurrentUserDep
 from .schema import (
+    AnalyticsOverview,
     LinkCreate,
     LinkResponse,
     PaginationMetaData,
@@ -19,6 +20,7 @@ from .schema import (
 from .service import (
     create_short_link,
     delete_url,
+    get_analytics_overview,
     get_link_by_alias,
     get_user_url_detail,
     get_user_urls,
@@ -73,6 +75,7 @@ async def get_urls(
                 long_url=url.long_url,
                 alias=url.alias,
                 is_active=url.is_active,
+                clicks=url.clicks,
                 created_at=url.created_at,
                 updated_at=url.updated_at,
             )
@@ -191,3 +194,16 @@ async def update_url_status(
     updated_url = await update_url(db, url, status_update.model_dump())
 
     return updated_url
+
+
+@router.get(
+    "/analytics/overview",
+    status_code=status.HTTP_200_OK,
+    response_model=AnalyticsOverview,
+)
+async def get_user_analytics_overview(
+    db: SessionDep,
+    auth_user: AuthUserDep,
+):
+    overview = await get_analytics_overview(db, auth_user.id)
+    return overview

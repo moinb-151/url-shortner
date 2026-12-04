@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 import uuid_utils.compat as uuid
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from config.session import Base
@@ -32,6 +32,12 @@ class Url(Base):
     is_active: Mapped[bool] = mapped_column(
         Boolean,
         default=True,
+    )
+    clicks: Mapped[int] = mapped_column(
+        Integer,
+        default=0,
+        server_default=text("0"),
+        nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
