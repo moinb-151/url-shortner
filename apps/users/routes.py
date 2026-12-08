@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 
 from config.session import SessionDep
 
@@ -23,9 +24,7 @@ router = APIRouter(prefix="/users", tags=["Authentication"])
         status.HTTP_409_CONFLICT: {
             "description": "An account with this email address already exists.",
             "content": {
-                "application/json": {
-                    "example": {"detail": "Email already registered"}
-                }
+                "application/json": {"example": {"detail": "Email already registered"}}
             },
         },
     },
@@ -64,23 +63,22 @@ async def register_user(user_data: UserCreate, db: SessionDep):
         status.HTTP_401_UNAUTHORIZED: {
             "description": "The email address or password is invalid.",
             "content": {
-                "application/json": {
-                    "example": {"detail": "Invalid email or password"}
-                }
+                "application/json": {"example": {"detail": "Invalid email or password"}}
             },
         },
         status.HTTP_403_FORBIDDEN: {
             "description": "The account exists but is inactive.",
             "content": {
-                "application/json": {
-                    "example": {"detail": "Account is inactive"}
-                }
+                "application/json": {"example": {"detail": "Account is inactive"}}
             },
         },
     },
 )
-async def login_user(credentials: UserLogin, db: SessionDep):
-    user = await get_user_by_email(db, credentials.email)
+async def login_user(
+    db: SessionDep,
+    credentials: OAuth2PasswordRequestForm = Depends(),
+):
+    user = await get_user_by_email(db, credentials.username)
 
     if not user or not verify_password(credentials.password, user.password_hash):
         raise HTTPException(
