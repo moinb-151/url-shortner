@@ -27,11 +27,13 @@ services:
     container_name: url-shortener-api
     restart: unless-stopped
 
-    env_file:
-      - .env
-
     environment:
       DATABASE_URL: ${DOCKER_DATABASE_URL}
+      TEST_DATABASE_URL: ${TEST_DATABASE_URL}
+      SECRET_KEY: ${SECRET_KEY}
+      BASE_URL: ${BASE_URL}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS}
+      CORS_ORIGINS: ${CORS_ORIGINS}
 
     ports:
       - "127.0.0.1:8080:8080"
